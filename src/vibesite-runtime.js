@@ -7,15 +7,60 @@
    - Photo galleries: "View more" / "View less" for rows Duda hid (.photogallery-hidden-row).
    - Sticky headers: [data-scrollable-target] gets scroll-responder_set once the page scrolls past its threshold.
    - Carousels: [data-lsw-carousel] (Dudaport's reviews and image sliders): arrows, dots, autoplay, swipe.
-   - Radius maps: [data-lsw-map] (Dudaport's map widget): Google Map with a marker and a service-radius circle. */
+   - Radius maps: [data-lsw-map] (Dudaport's map widget): Google Map with a marker and a service-radius circle.
+   - Site config: <script type="application/json" id="vibesite-config"> (written by the site build) becomes
+     window.vibesite.config, and window.vibesite.track(name, data) emits a DOM event and a dataLayer push.
+   - Plugins: cta.js/cta.css (calls to action, see docs/cta.md) load only on pages whose config has CTAs. */
 (function () {
   'use strict';
   if (window.vibesiteRuntime) return;
   window.vibesiteRuntime = { version: 1 };
   var each = function (sel, fn, root) { Array.prototype.forEach.call((root || document).querySelectorAll(sel), fn); };
+  // Plugins load from wherever this file was served (normally /vibesite-runtime/v1/).
+  var BASE = (function () {
+    var s = document.currentScript && document.currentScript.src;
+    return s ? s.replace(/[^/]*([?#].*)?$/, '') : '/vibesite-runtime/v1/';
+  })();
 
   function emit(name, detail) {
     try { document.dispatchEvent(new CustomEvent('vibesite:' + name, { detail: detail })); } catch (e) { /* old browser */ }
+  }
+
+  // ------------------------------------------------------------ site config and tracking
+  function readConfig() {
+    var el = document.getElementById('vibesite-config');
+    if (!el) return {};
+    try { var c = JSON.parse(el.textContent || '{}'); return c && typeof c === 'object' ? c : {}; } catch (e) { return {}; }
+  }
+  var vibesite = window.vibesite = window.vibesite || {};
+  vibesite.config = readConfig();
+  vibesite.base = BASE;
+  // One way for every plugin to report: a 'vibesite:<name>' DOM event and a dataLayer push GTM can trigger on.
+  vibesite.track = function (name, data) {
+    var d = {};
+    for (var k in data || {}) if (Object.prototype.hasOwnProperty.call(data, k)) d[k] = data[k];
+    emit(name, d);
+    d.event = name;
+    window.dataLayer = window.dataLayer || [];
+    window.dataLayer.push(d);
+  };
+  function store(key, value) { try { localStorage.setItem(key, value); } catch (e) { /* private mode */ } }
+  // Visitor markers other plugins read: a lead was sent (any form) or a phone link was tapped.
+  document.addEventListener('vibesite:lead', function () { store('vs_lead_at', String(Date.now())); });
+  document.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest && e.target.closest('a[href^="tel:"]');
+    if (a) { store('vs_call_at', String(Date.now())); emit('call', { href: a.getAttribute('href'), page: location.pathname }); }
+  }, true);
+
+  function loadPlugin(name) {
+    var link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = BASE + name + '.css';
+    document.head.appendChild(link);
+    var s = document.createElement('script');
+    s.src = BASE + name + '.js';
+    s.async = true;
+    document.head.appendChild(s);
   }
 
   // ------------------------------------------------------------ missing images
@@ -294,6 +339,7 @@
     stickyHeaders();
     Array.prototype.forEach.call(document.querySelectorAll('[data-lsw-carousel]'), carousel);
     maps();
+    if (Array.isArray(vibesite.config.ctas) && vibesite.config.ctas.length) loadPlugin('cta');
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

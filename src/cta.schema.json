@@ -1,0 +1,210 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vibesite-runtime/v1/cta.schema.json",
+  "title": "VibeSite calls to action (config/cta.json)",
+  "description": "Calls to action (popups, bars, tabs) for one VibeSite. The site build embeds this file in every page and the shared vibesite-runtime renders it. Read docs/cta.md in localsplash/vibesite-runtime for when to use which format. Keep at most one modal (popup or fullscreen) per page.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "ctas"],
+  "properties": {
+    "$schema": { "type": "string", "description": "Path of this schema, for editors: ../build/cta.schema.json in a site repository." },
+    "version": { "const": 1, "description": "Config format version. Always 1." },
+    "timezone": {
+      "type": "string",
+      "pattern": "^[A-Za-z_]+(/[A-Za-z0-9_+-]+)*$",
+      "description": "IANA time zone of the business, for example America/Chicago. Used by schedule and hours. Default: the visitor's own time zone.",
+      "examples": ["America/Chicago", "America/New_York"]
+    },
+    "ctas": {
+      "type": "array",
+      "maxItems": 10,
+      "description": "The calls to action, in priority order: when two modals want to show at once, the first one wins. An empty list shows nothing.",
+      "items": { "$ref": "#/$defs/cta" }
+    }
+  },
+  "$defs": {
+    "format": {
+      "type": "string",
+      "enum": ["popup", "fullscreen", "top_bar", "bottom_bar", "edge_tab"],
+      "description": "popup: a card. Centred and modal by default, or a non-modal corner card (position bottom_left/bottom_right). fullscreen: a modal that covers the viewport, for one strong offer. top_bar: a slim bar above the page content. bottom_bar: a bar fixed to the bottom of the viewport, the best format for calls on phones. edge_tab: a small tab fixed to the side of the viewport."
+    },
+    "color": {
+      "type": "string",
+      "pattern": "^(#[0-9a-fA-F]{3,8}|rgba?\\([0-9., %]+\\)|hsla?\\([0-9., %deg]+\\))$",
+      "description": "A CSS colour: #rgb, #rrggbb, rgb(...) or hsl(...).",
+      "examples": ["#e4572e", "rgb(20, 120, 200)"]
+    },
+    "glob": {
+      "type": "string",
+      "pattern": "^(\\*|/[A-Za-z0-9_\\-./*]*)$",
+      "description": "A page path without .html. * matches any characters: \"*\" is every page, \"/\" is only the home page, \"/services/*\" is every page under /services/.",
+      "examples": ["*", "/", "/contact", "/services/*"]
+    },
+    "cta": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "format", "headline", "goal"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]{0,47}$",
+          "description": "Unique id: lower case letters, digits and dashes. It is sent with every tracking event and names an optional <template id=\"vs-cta-<id>\">."
+        },
+        "enabled": { "type": "boolean", "default": true, "description": "false keeps the CTA in the file but never shows it." },
+        "format": { "$ref": "#/$defs/format" },
+        "mobile_format": {
+          "type": "string",
+          "enum": ["popup", "fullscreen", "top_bar", "bottom_bar", "edge_tab", "same"],
+          "description": "Format on phones (viewport up to 767px wide). Default: bottom_bar for popup and fullscreen (phones get no modals unless you ask for one, because Google penalises intrusive interstitials), the same format otherwise. \"same\" keeps the desktop format."
+        },
+        "devices": {
+          "type": "array",
+          "items": { "enum": ["mobile", "desktop"] },
+          "minItems": 1,
+          "uniqueItems": true,
+          "default": ["mobile", "desktop"],
+          "description": "Where the CTA shows. mobile is a viewport up to 767px wide. Use two CTAs with different devices for, say, a desktop popup and a phone call bar."
+        },
+        "position": {
+          "type": "string",
+          "enum": ["center", "bottom_right", "bottom_left", "left", "right"],
+          "description": "popup: center (modal, default) or bottom_right/bottom_left (a non-modal corner card that does not block the page). edge_tab: right (default) or left. Ignored by other formats."
+        },
+        "eyebrow": { "type": "string", "maxLength": 40, "description": "Small label above the headline, for example \"Open 24/7\" or \"Limited time\"." },
+        "headline": { "type": "string", "minLength": 1, "maxLength": 80, "description": "The main line. Short and specific: say what the visitor gets. Bars show it on one line." },
+        "text": { "type": "string", "maxLength": 240, "description": "One or two sentences under the headline. Bars and tabs leave it out on phones." },
+        "image": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["src", "alt"],
+          "properties": {
+            "src": { "type": "string", "description": "Image path on the site, for example /assets/images/truck.webp." },
+            "alt": { "type": "string", "description": "Alternative text. Use \"\" for a purely decorative image." }
+          },
+          "description": "Optional image at the top of a popup or fullscreen. Other formats ignore it."
+        },
+        "goal": {
+          "type": "string",
+          "enum": ["call", "lead_capture", "link"],
+          "description": "What the CTA is for. call: the button calls the business phone (business.telephone from data/site.json). lead_capture: the button opens a short form that creates a lead. link: the button goes to button.url."
+        },
+        "button": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "label": { "type": "string", "minLength": 1, "maxLength": 40, "description": "Button text. Default: \"Call now\", \"Get a free quote\" or \"Learn more\", by goal." },
+            "action": {
+              "type": "string",
+              "enum": ["tel", "lead_form", "url", "scroll"],
+              "description": "Default from goal: call -> tel, lead_capture -> lead_form, link -> url. scroll scrolls to the element whose id is in url (\"#quote\")."
+            },
+            "url": { "type": "string", "description": "For action url: a path (/contact) or an https:// address. For action scroll: #element-id." },
+            "tel": { "type": "string", "pattern": "^\\+[1-9][0-9]{6,14}$", "description": "E.164 number to call instead of business.telephone, for example a tracking number." }
+          },
+          "description": "The primary button."
+        },
+        "dismiss_label": { "type": "string", "maxLength": 40, "description": "Optional text link under the button that closes the CTA, for example \"No thanks\". The close (x) button is always there." },
+        "lead_form": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "title": { "type": "string", "maxLength": 80, "description": "Heading above the form. Default: the CTA headline." },
+            "fields": {
+              "type": "array",
+              "items": { "enum": ["name", "phone", "email", "message"] },
+              "minItems": 1,
+              "uniqueItems": true,
+              "default": ["name", "phone"],
+              "description": "Fields in order. Fewer fields means more leads: name and phone are the default. The lead service needs a name and a phone or email."
+            },
+            "submit_label": { "type": "string", "maxLength": 40, "default": "Send", "description": "Submit button text." },
+            "success_message": { "type": "string", "maxLength": 200, "description": "Shown after the lead is sent. Default: the lead service's own thank-you message." }
+          },
+          "description": "Settings for the form that goal lead_capture opens. The form posts to the site's /v1/lead, like the contact page."
+        },
+        "trigger": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "delay_s": { "type": "number", "minimum": 0, "maximum": 600, "description": "Show after this many seconds on the page." },
+            "scroll_pct": { "type": "number", "minimum": 0, "maximum": 100, "description": "Show once the visitor has scrolled this far down the page (percent)." },
+            "exit_intent": { "type": "boolean", "description": "Show when the mouse leaves through the top of the window (desktop only; phones ignore it)." },
+            "click": { "type": "boolean", "description": "Also show when the visitor clicks an element with data-vs-cta-open=\"<id>\". With click alone, nothing shows by itself." }
+          },
+          "description": "When to show. Any one condition that is met shows the CTA. Default: bars and tabs show at once; popup and fullscreen after 6 seconds. On phones a modal never shows in its first 3 seconds."
+        },
+        "pages": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "include": { "type": "array", "items": { "$ref": "#/$defs/glob" }, "default": ["*"], "description": "Pages it shows on." },
+            "exclude": { "type": "array", "items": { "$ref": "#/$defs/glob" }, "default": [], "description": "Pages it never shows on, even if included." }
+          },
+          "description": "Which pages, by path."
+        },
+        "frequency": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "dismiss_days": { "type": "number", "minimum": 0, "maximum": 365, "default": 7, "description": "After the visitor closes it, keep it hidden this many days. 0 shows it again on the next page." },
+            "max_per_session": { "type": "integer", "minimum": 0, "maximum": 100, "description": "Show at most this many times per browser session. 0 is no limit. Default: 1 for popup and fullscreen, 0 for the others." }
+          },
+          "description": "How often. Editing the CTA's text or format shows it again to visitors who closed the old version."
+        },
+        "suppress_when": {
+          "type": "array",
+          "items": { "enum": ["lead_submitted", "call_clicked"] },
+          "uniqueItems": true,
+          "default": ["lead_submitted"],
+          "description": "Hide the CTA once the visitor has sent any lead form on the site, or tapped any phone link. Lasts suppress_days."
+        },
+        "suppress_days": { "type": "number", "minimum": 0, "maximum": 365, "default": 30, "description": "How long suppress_when lasts." },
+        "minimize_to": {
+          "type": "string",
+          "enum": ["edge_tab", "none"],
+          "default": "none",
+          "description": "For popup and fullscreen: after the visitor closes it, keep a small edge tab that opens it again."
+        },
+        "minimized_label": { "type": "string", "maxLength": 30, "description": "Text of that tab and of a stand-alone edge_tab. Default: the button label." },
+        "schedule": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "start": { "type": "string", "format": "date", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "description": "First day (YYYY-MM-DD), inclusive." },
+            "end": { "type": "string", "format": "date", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "description": "Last day (YYYY-MM-DD), inclusive." }
+          },
+          "description": "Only show between these dates, in the config's timezone. For seasonal offers."
+        },
+        "hours": {
+          "type": "string",
+          "enum": ["any", "open", "closed"],
+          "default": "any",
+          "description": "open: only while the business is open (business.openingHoursSpecification in data/site.json). closed: only while it is closed, for example \"We're closed. Leave your number and we'll call first thing.\""
+        },
+        "theme": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "accent": { "$ref": "#/$defs/color", "description": "Button colour. Default: brand.accent from data/site.json." },
+            "accent_text": { "$ref": "#/$defs/color", "description": "Button text colour. Default: brand.accent_text, else white or black, whichever reads better." },
+            "bg": { "$ref": "#/$defs/color", "description": "Background. Default: white for cards, the accent's dark shade for bars." },
+            "text": { "$ref": "#/$defs/color", "description": "Text colour on bg." },
+            "radius": { "type": "integer", "minimum": 0, "maximum": 40, "description": "Corner radius in px. Default: brand.radius, else 16." },
+            "font": { "type": "string", "maxLength": 120, "description": "CSS font-family. Default: brand.font, else the page's own font." }
+          },
+          "description": "Overrides of the site's brand tokens for this CTA. Usually leave it out: the CTA follows the site's brand."
+        }
+      }
+    }
+  },
+  "examples": [
+    {
+      "version": 1,
+      "ctas": [
+        { "id": "call-bar", "format": "bottom_bar", "devices": ["mobile"], "eyebrow": "Open 24/7", "headline": "Need a tow right now?", "goal": "call" },
+        { "id": "free-quote", "format": "popup", "devices": ["desktop"], "headline": "Get a free quote today", "text": "Tell us what you need and we'll call you back within the hour.",
+          "goal": "lead_capture", "trigger": { "delay_s": 8, "exit_intent": true }, "pages": { "exclude": ["/contact"] }, "minimize_to": "edge_tab" }
+      ]
+    }
+  ]
+}
