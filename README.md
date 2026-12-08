@@ -14,6 +14,7 @@ module, so a fix here reaches every site at once.
 | Sticky header | `data-scrollable-target` |
 | Carousels (reviews, image sliders) | `[data-lsw-carousel]` |
 | Radius maps | `[data-lsw-map]` |
+| Calls to action: popups, bars, edge tabs ([docs/cta.md](docs/cta.md)), loaded only when the page has CTAs | `<script type="application/json" id="vibesite-config">` with `ctas` |
 
 Images that fail fire a `vibesite:image-missing` event with the src and page, for future reporting.
 
@@ -33,9 +34,27 @@ Files are cached for 5 minutes (then served stale for a day while revalidating),
 
 If the module is down, every site loses these behaviours (pages still render). Keep it boring.
 
+## Site config and plugins
+
+The site build writes `<script type="application/json" id="vibesite-config">` into each page. It holds the non-secret
+subset of `data/site.json` (`business.telephone`, `business.openingHoursSpecification`, `brand`) and `config/cta.json`.
+The runtime exposes it as `window.vibesite.config`. `window.vibesite.track(name, data)` dispatches a `vibesite:<name>`
+DOM event and pushes `{event: name, ...data}` to `dataLayer`. Every plugin reports through it.
+
+The runtime also records two visitor markers that plugins read:
+- `vs_lead_at`: a `vibesite:lead` event, sent by the site's form script and the CTA form.
+- `vs_call_at`: any `tel:` link click.
+
+Plugins live next to the runtime as `<name>.js` and `<name>.css`, and load only on pages whose config needs them.
+The CTA plugin's contract is [`src/cta.schema.json`](src/cta.schema.json), served as `/vibesite-runtime/v1/cta.schema.json`.
+Its guide for people and agents is [`docs/cta.md`](docs/cta.md), served as `/vibesite-runtime/v1/docs/cta.md`. Deploy
+keeps a copy of the schema for site builds (`app/dudaport/cta.schema.json` in localsplash/deploy), so a schema change
+here needs the same change there.
+
 ## Testing
 
-`docker build .` fails if the script doesn't parse. For behaviour, run headless Chrome with
+`docker build .` fails if a script doesn't parse. `node tests/cta.test.mjs` runs the CTA plugin's browser tests
+(Playwright) against a fixture page. Set `CTA_SHOTS=/tmp/shots` to save screenshots. For behaviour, run headless Chrome with
 `--remote-debugging-port=9333` and inject the local files into a live site:
 
 ```sh
