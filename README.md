@@ -1,6 +1,6 @@
 # vibesite-runtime
 
-The browser runtime shared by every VibeSite: the small set of behaviours Duda's runtime used to provide, rebuilt
+The browser runtime shared by every VibeSite: the legacy set of behaviours Duda's runtime used to provide, rebuilt
 without dependencies, plus the widgets Dudaport rebuilds (carousels, radius maps). One copy, served by a Deploy
 module, so a fix here reaches every site at once.
 
