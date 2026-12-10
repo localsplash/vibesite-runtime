@@ -47,9 +47,20 @@ The runtime also records two visitor markers that plugins read:
 
 Plugins live next to the runtime as `<name>.js` and `<name>.css`, and load only on pages whose config needs them.
 The CTA plugin's contract is [`src/cta.schema.json`](src/cta.schema.json), served as `/vibesite-runtime/v1/cta.schema.json`.
-Its guide for people and agents is [`docs/cta.md`](docs/cta.md), served as `/vibesite-runtime/v1/docs/cta.md`. Deploy
-keeps a copy of the schema for site builds (`app/dudaport/cta.schema.json` in localsplash/deploy), so a schema change
-here needs the same change there.
+Its guide for people and agents is [`docs/cta.md`](docs/cta.md), served as `/vibesite-runtime/v1/docs/cta.md`.
+
+## Site repository contracts
+
+The two JSON files every VibeSite repository carries are specified here, as JSON Schema plus a guide for people and agents:
+
+| File in a site repository | Schema (served under `/vibesite-runtime/v1/`) | Guide |
+|---|---|---|
+| `data/site.json`, business facts owned by Deploy's Site registry | [`src/site.schema.json`](src/site.schema.json) | [`docs/site-json.md`](docs/site-json.md) |
+| `config/cta.json`, calls to action | [`src/cta.schema.json`](src/cta.schema.json) | [`docs/cta.md`](docs/cta.md) |
+
+Deploy copies both schemas into every site repository as `build/*.schema.json`, and the site build validates against
+them (`app/sitekit/` in localsplash/deploy keeps the copies). A schema change here needs the same change there, and a
+Groomer migration to reach existing sites.
 
 ## Testing
 
