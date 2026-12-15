@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://vibesite-runtime/v1/cta.schema.json",
   "title": "VibeSite calls to action (config/cta.json)",
-  "description": "Calls to action (popups, bars, tabs) for one VibeSite. The site build embeds this file in every page and the shared vibesite-runtime renders it. Read docs/cta.md in localsplash/vibesite-runtime for when to use which format. Keep at most one modal (popup or fullscreen) per page.",
+  "description": "Calls to action (popups, bars, tabs) for one VibeSite. The site build embeds this file in every page and the shared vibesite-runtime renders it. Read docs/cta.md in Local-Splash-Websites/.github for when to use which format. Keep at most one modal (popup or fullscreen) per page.",
   "type": "object",
   "additionalProperties": false,
   "required": ["version", "ctas"],

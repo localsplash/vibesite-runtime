@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://vibesite-runtime/v1/site.schema.json",
   "title": "VibeSite business facts (data/site.json)",
-  "description": "The business facts of one VibeSite: name, phone, address, hours, links and brand. Deploy's Site registry owns this file and commits it to the site repository; it is filled from the client's RelevantYellow profile. Pages use it through placeholders ({{ business.name }}, {{ business.telephone | tel_uri }}), never by copying values. Field names follow schema.org LocalBusiness. Read docs/site-json.md in localsplash/vibesite-runtime.",
+  "description": "The business facts of one VibeSite: name, phone, address, hours, links and brand. Deploy's Site registry owns this file and commits it to the site repository; it is filled from the client's RelevantYellow profile. Pages use it through placeholders ({{ business.name }}, {{ business.telephone | tel_uri }}), never by copying values. Field names follow schema.org LocalBusiness. Read docs/site-json.md in Local-Splash-Websites/.github.",
   "type": "object",
   "additionalProperties": false,
   "required": ["schemaVersion", "site", "business"],
