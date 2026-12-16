@@ -11,6 +11,7 @@ module, so a fix here reaches every site at once.
 | Click tracking: `vibesite:track` DOM event plus a `dataLayer` push | `onclick="return dm_gaq_push_event(...)"` |
 | Scroll-in entrance animations (respects reduced motion) | `data-anim-extended` |
 | Photo gallery View more / View less | `.photoGalleryViewAll`, `.photogallery-hidden-row` |
+| Gallery lightbox: a tile without a link opens full screen (arrows, swipe, keyboard, captions); linked tiles still navigate | `.dmPhotoGallery .photoGalleryThumbs a:not([href])`, `data-image-url` |
 | Sticky header | `data-scrollable-target` |
 | Carousels (reviews, image sliders) | `[data-lsw-carousel]` |
 | Radius maps | `[data-lsw-map]` |
