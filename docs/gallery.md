@@ -1,4 +1,8 @@
-# Photo galleries: click to expand
+# Click-expand (photo galleries that open full screen)
+
+**"Click-expand"** is the name people use for this feature. When a request says click-expand, click to expand,
+lightbox, zoom, "make the photos open bigger" or similar for images on a page, it means: wrap the images in a
+`data-vs-gallery` element as described here. That is the whole implementation.
 
 Every VibeSite gets a full-screen image viewer from the shared runtime. **Don't write your own lightbox and don't add a
 lightbox library**: mark the gallery up as below and the runtime does the rest, on every page that loads
