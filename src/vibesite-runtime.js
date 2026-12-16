@@ -5,6 +5,7 @@
    - Click tracking: dm_gaq_push_event (Duda's onclick hook) becomes a 'vibesite:track' event and a dataLayer push.
    - Entrance animations: [data-anim-extended] elements fade and slide in as they scroll into view.
    - Photo galleries: "View more" / "View less" for rows Duda hid (.photogallery-hidden-row).
+   - Gallery lightbox: a .dmPhotoGallery tile without a link opens full screen (arrows, swipe, Escape, captions).
    - Sticky headers: [data-scrollable-target] gets scroll-responder_set once the page scrolls past its threshold.
    - Carousels: [data-lsw-carousel] (Dudaport's reviews and image sliders): arrows, dots, autoplay, swipe.
    - Radius maps: [data-lsw-map] (Dudaport's map widget): Google Map with a marker and a service-radius circle.
@@ -205,6 +206,135 @@
     });
   }
 
+  // ------------------------------------------------------------ gallery lightbox
+  // Duda's runtime opened a gallery tile full screen when it has no link of its own: an <a> without href holding the
+  // full-size image in data-image-url. Tiles with an href (Duda's "has-link") keep navigating. The image shown is the
+  // tile's data-image-url when it is on this site, else the tile's own <img> (older ports kept Duda CDN URLs there).
+  function fullImage(a) {
+    var url = a.getAttribute('data-image-url') || '';
+    var img = a.querySelector('img');
+    var src = img && (img.getAttribute('src') || '');
+    if (url && (/^\/(?!\/)/.test(url) || url.indexOf(location.origin + '/') === 0)) return url;
+    return src || url;
+  }
+  function tileText(a) {
+    var tile = a.closest('.photoGalleryThumbs') || a;
+    var pick = function (sel) { var el = tile.querySelector(sel); return el ? el.textContent.replace(/\s+/g, ' ').trim() : ''; };
+    var img = a.querySelector('img');
+    var alt = img ? (img.getAttribute('alt') || '').trim() : '';
+    return { title: pick('.caption-title'), text: pick('.caption-text'), alt: alt };
+  }
+  function lightbox() {
+    var sel = '.dmPhotoGallery .photoGalleryThumbs a:not([href])';
+    if (!document.querySelector(sel)) return;
+    var box, imgEl, capEl, countEl, prevBtn, nextBtn, list = [], cur = 0, opener = null, startX = null;
+    // The images a visitor can see in this gallery: not rows still behind "View more", not tiles hidden as missing.
+    function tiles(gallery, clicked) {
+      return Array.prototype.filter.call(gallery.querySelectorAll(sel), function (a) {
+        return a === clicked || (fullImage(a) && a.getClientRects().length > 0);
+      });
+    }
+    function build() {
+      box = document.createElement('div');
+      box.className = 'vs-lightbox';
+      box.setAttribute('role', 'dialog');
+      box.setAttribute('aria-modal', 'true');
+      box.setAttribute('aria-label', 'Image viewer');
+      box.hidden = true;
+      box.innerHTML = '<figure class="vs-lightbox__figure"><img class="vs-lightbox__img" alt="">' +
+        '<figcaption class="vs-lightbox__caption"></figcaption></figure>' +
+        '<span class="vs-lightbox__count" aria-live="polite"></span>' +
+        '<button type="button" class="vs-lightbox__close" aria-label="Close">×</button>' +
+        '<button type="button" class="vs-lightbox__prev" aria-label="Previous image">‹</button>' +
+        '<button type="button" class="vs-lightbox__next" aria-label="Next image">›</button>';
+      document.body.appendChild(box);
+      imgEl = box.querySelector('.vs-lightbox__img');
+      capEl = box.querySelector('.vs-lightbox__caption');
+      countEl = box.querySelector('.vs-lightbox__count');
+      prevBtn = box.querySelector('.vs-lightbox__prev');
+      nextBtn = box.querySelector('.vs-lightbox__next');
+      box.querySelector('.vs-lightbox__close').addEventListener('click', close);
+      prevBtn.addEventListener('click', function () { show(cur - 1); });
+      nextBtn.addEventListener('click', function () { show(cur + 1); });
+      box.addEventListener('click', function (e) { if (e.target === box || e.target.classList.contains('vs-lightbox__figure')) close(); });
+      box.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') { e.preventDefault(); close(); }
+        else if (e.key === 'ArrowLeft') show(cur - 1);
+        else if (e.key === 'ArrowRight') show(cur + 1);
+        else if (e.key === 'Tab') { // keep focus inside the viewer
+          var f = Array.prototype.filter.call(box.querySelectorAll('button'), function (b) { return !b.hidden; });
+          var i = f.indexOf(document.activeElement);
+          e.preventDefault();
+          f[(i + (e.shiftKey ? f.length - 1 : 1)) % f.length].focus();
+        }
+      });
+      box.addEventListener('touchstart', function (e) { startX = e.touches[0].clientX; }, { passive: true });
+      box.addEventListener('touchend', function (e) {
+        if (startX === null) return;
+        var dx = e.changedTouches[0].clientX - startX; startX = null;
+        if (Math.abs(dx) > 40) show(cur + (dx < 0 ? 1 : -1));
+      }, { passive: true });
+    }
+    function show(i) {
+      if (!list.length) return;
+      cur = (i + list.length) % list.length;
+      var a = list[cur], t = tileText(a);
+      imgEl.src = fullImage(a);
+      imgEl.alt = t.alt || t.title || '';
+      capEl.innerHTML = '';
+      if (t.title) { var b = document.createElement('strong'); b.textContent = t.title; capEl.appendChild(b); }
+      if (t.text) { var s = document.createElement('span'); s.textContent = t.text; capEl.appendChild(s); }
+      capEl.hidden = !(t.title || t.text);
+      var many = list.length > 1;
+      prevBtn.hidden = nextBtn.hidden = countEl.hidden = !many;
+      countEl.textContent = many ? (cur + 1) + ' / ' + list.length : '';
+    }
+    function open(a) {
+      if (!box) build();
+      list = tiles(a.closest('.dmPhotoGallery'), a);
+      opener = a;
+      box.hidden = false;
+      document.documentElement.classList.add('vs-lightbox-open');
+      show(Math.max(0, list.indexOf(a)));
+      box.querySelector('.vs-lightbox__close').focus();
+      vibesite.track('gallery_open', { image: imgEl.getAttribute('src') });
+    }
+    function close() {
+      box.hidden = true;
+      imgEl.removeAttribute('src');
+      document.documentElement.classList.remove('vs-lightbox-open');
+      if (opener && opener.focus) opener.focus();
+    }
+    each(sel, function (a) {
+      if (!fullImage(a)) return;
+      a.classList.add('vs-lightbox-trigger');
+      a.setAttribute('role', 'button');
+      a.setAttribute('tabindex', '0');
+      if (!a.getAttribute('aria-label')) a.setAttribute('aria-label', 'View larger image' + (tileText(a).title ? ': ' + tileText(a).title : ''));
+    });
+    // Delegated, so tiles revealed later ("View more") work too. A click on a caption laid over the image counts as a
+    // click on its tile, unless it lands on a link or button of the caption's own.
+    document.addEventListener('click', function (e) {
+      if (!e.target.closest || e.button) return;
+      var a = e.target.closest(sel);
+      if (!a) {
+        var tile = e.target.closest('.dmPhotoGallery .photoGalleryThumbs');
+        if (!tile || e.target.closest('a[href], button, input, select, textarea')) return;
+        a = tile.querySelector(sel);
+      }
+      if (!a || !fullImage(a)) return;
+      e.preventDefault();
+      open(a);
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      var a = e.target.closest && e.target.closest(sel);
+      if (!a || !fullImage(a)) return;
+      e.preventDefault();
+      open(a);
+    });
+  }
+
   function stickyHeaders() {
     var headers = Array.prototype.slice.call(document.querySelectorAll('[data-scrollable-target]'));
     if (!headers.length) return;
@@ -336,6 +466,7 @@
     drawer();
     animations();
     galleries();
+    lightbox();
     stickyHeaders();
     Array.prototype.forEach.call(document.querySelectorAll('[data-lsw-carousel]'), carousel);
     maps();
