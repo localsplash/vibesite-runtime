@@ -83,6 +83,33 @@ Open the gallery page, click an image, and confirm: the large image and its desc
 `document.querySelectorAll('.vs-lightbox-trigger').length` should equal the number of images in the gallery. Zero
 means the page doesn't load the runtime or the container lacks `data-vs-gallery`.
 
+## If the site doesn't load the runtime yet
+
+Some older or hand-built repositories don't. Check the deployed site: `/vibesite-runtime/v1/vibesite-runtime.js` must
+return JavaScript, and every page's `<head>` must have
+
+```html
+<link rel="stylesheet" href="/vibesite-runtime/v1/vibesite-runtime.css">
+<script src="/vibesite-runtime/v1/vibesite-runtime.js" defer></script>
+```
+
+Add the two tags wherever the repository builds its `<head>` (a template or a build script). If that URL returns 404,
+the site's web server doesn't proxy the runtime: repositories in the standard layout get the proxy from Deploy, so
+this only applies to a repository with its own server config. Deploy gives every site the environment variable
+`VIBESITE_RUNTIME_URL`; for Apache (with `mod_rewrite`, `mod_proxy` and `mod_proxy_http` loaded) the rule is:
+
+```apache
+PassEnv VIBESITE_RUNTIME_URL
+RewriteEngine On
+RewriteCond %{ENV:VIBESITE_RUNTIME_URL} !^$
+RewriteRule ^/vibesite-runtime/(v[0-9]+/(?:docs/)?[A-Za-z0-9_.-]+[.](?:js|css|json|md))$ %{ENV:VIBESITE_RUNTIME_URL}/$1 [P,L]
+RewriteRule ^/vibesite-runtime/(v[0-9]+/(?:docs/)?[A-Za-z0-9_.-]+[.](?:js|css|json|md))$ http://vibesite-runtime:8080/$1 [P,L]
+```
+
+Put it in the server config (a `<VirtualHost>` or the main config), not in `.htaccess`, where the paths have no
+leading slash. The runtime also brings the rest of the shared behaviour (click tracking, calls to action), so this is
+worth doing once for the whole site rather than only for the gallery.
+
 ## Sites migrated from Duda
 
 Pages Dudaport converted keep Duda's gallery markup (`.dmPhotoGallery`, tiles with `data-image-url`, captions in
