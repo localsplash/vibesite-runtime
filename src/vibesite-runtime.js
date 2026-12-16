@@ -11,7 +11,8 @@
    - Radius maps: [data-lsw-map] (Dudaport's map widget): Google Map with a marker and a service-radius circle.
    - Site config: <script type="application/json" id="vibesite-config"> (written by the site build) becomes
      window.vibesite.config, and window.vibesite.track(name, data) emits a DOM event and a dataLayer push.
-   - Plugins: cta.js/cta.css (calls to action, see docs/cta.md) load only on pages whose config has CTAs. */
+   - Plugins: cta.js/cta.css (calls to action, see docs/cta.md) and faq.js/faq.css (frequently asked questions, see
+     docs/faq.md) load only on pages whose config has CTAs or FAQ items. */
 (function () {
   'use strict';
   if (window.vibesiteRuntime) return;
@@ -471,6 +472,7 @@
     Array.prototype.forEach.call(document.querySelectorAll('[data-lsw-carousel]'), carousel);
     maps();
     if (Array.isArray(vibesite.config.ctas) && vibesite.config.ctas.length) loadPlugin('cta');
+    if (Array.isArray(vibesite.config.faqs) && vibesite.config.faqs.length) loadPlugin('faq');
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
