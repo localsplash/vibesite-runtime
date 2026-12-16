@@ -13,6 +13,8 @@ const { chromium } = require('playwright');
 const root = path.dirname(new URL(import.meta.url).pathname);
 const src = path.join(root, '..', 'src');
 const fixture = fs.readFileSync(path.join(root, 'fixtures', 'gallery.html'), 'utf8');
+// The standard contract (docs/gallery.md): <figure>s with <figcaption>s inside [data-vs-gallery].
+const standard = fs.readFileSync(path.join(root, 'fixtures', 'gallery-standard.html'), 'utf8');
 // A solid 40x30 PNG for every /assets/img/ path.
 function png(w, h) {
   const crcT = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
@@ -31,7 +33,7 @@ const server = http.createServer((req, res) => {
     res.writeHead(200, { 'content-type': types[m[1].split('.').pop()] }); res.end(fs.readFileSync(path.join(src, m[1]))); return;
   }
   if (url.pathname.startsWith('/assets/img/')) { res.writeHead(200, { 'content-type': 'image/png' }); res.end(image); return; }
-  res.writeHead(200, { 'content-type': 'text/html' }); res.end(fixture);
+  res.writeHead(200, { 'content-type': 'text/html' }); res.end(url.pathname === '/standard' ? standard : fixture);
 });
 await new Promise(r => server.listen(0, r));
 const base = `http://127.0.0.1:${server.address().port}`;
@@ -41,12 +43,12 @@ const mobile = { viewport: { width: 390, height: 800 }, hasTouch: true, isMobile
 const shots = process.env.GALLERY_SHOTS;
 let failures = 0;
 
-async function page(opts = desktop) {
+async function page(opts = desktop, at = '/gallery') {
   const ctx = await browser.newContext(opts);
   const p = await ctx.newPage();
   p.errors = []; p.on('pageerror', e => p.errors.push(e.message));
   await p.route('https://irp.cdn-website.com/**', r => r.abort());
-  await p.goto(base + '/gallery');
+  await p.goto(base + at);
   await p.waitForFunction(() => window.vibesiteRuntime && document.querySelector('.vs-lightbox-trigger'));
   return p;
 }
@@ -144,6 +146,77 @@ await test('mobile: tap opens, swipe moves, page does not scroll behind', async 
   });
   assert.equal(await lbSrc(p), '/assets/img/two.png');
   if (shots) await p.screenshot({ path: `${shots}/lightbox-mobile.png` });
+  assert.deepEqual(p.errors, []);
+  await p.context().close();
+});
+
+// ------------------------------------------------------------ standard contract
+const std = (opts = desktop) => page(opts, '/standard');
+
+await test('standard: a figure opens its largest srcset image with its figcaption as the description', async () => {
+  const p = await std();
+  await p.click('#s0 img');
+  assert.equal(await lbOpen(p), true);
+  assert.equal(await lbSrc(p), '/assets/img/a-1600.png');
+  assert.equal(await p.textContent('.vs-lightbox__caption span'), 'New 200 amp panel with labelled breakers. Electrical services');
+  assert.equal(await p.locator('.vs-lightbox__caption strong').count(), 0);
+  assert.equal(await p.getAttribute('.vs-lightbox__img', 'alt'), 'Panel upgrade in a garage');
+  assert.equal(await p.textContent('.vs-lightbox__count'), '1 / 3', 'the skipped item is left out');
+  if (shots) await p.screenshot({ path: `${shots}/standard-desktop.png` });
+  assert.deepEqual(p.errors, []);
+  await p.context().close();
+});
+
+await test('standard: data-full, caption title/text, and an image link opens instead of navigating', async () => {
+  const p = await std();
+  await p.click('#s1 figcaption');
+  assert.equal(await lbSrc(p), '/assets/img/b-full.png');
+  assert.equal(await p.textContent('.vs-lightbox__caption strong'), 'Kitchen remodel');
+  assert.equal(await p.textContent('.vs-lightbox__caption span'), 'Island, pendants and under-cabinet lights.');
+  await p.keyboard.press('Escape');
+  await p.click('#s2link');
+  assert.equal(await lbOpen(p), true);
+  assert.equal(await lbSrc(p), '/assets/img/c-large.png');
+  assert.equal(await p.locator('.vs-lightbox__caption').isHidden(), true, 'no figcaption, no caption');
+  assert.equal(new URL(p.url()).pathname, '/standard');
+  await p.context().close();
+});
+
+await test('standard: a page link in a figcaption still navigates; skipped items stay plain', async () => {
+  const p = await std();
+  assert.equal(await p.evaluate(() => document.getElementById('skipped').classList.contains('vs-lightbox-trigger')), false);
+  await p.click('#caplink');
+  await p.waitForURL('**/electrical');
+  await p.context().close();
+});
+
+await test('standard: figures are focusable, labelled, and Enter opens them', async () => {
+  const p = await std();
+  assert.equal(await p.getAttribute('#s0', 'tabindex'), '0');
+  assert.equal(await p.getAttribute('#s0', 'aria-label'), 'View larger image: Panel upgrade in a garage');
+  assert.equal(await p.getAttribute('#s1', 'aria-label'), 'View larger image: Kitchen remodel');
+  await p.focus('#s1');
+  await p.keyboard.press('Enter');
+  assert.equal(await lbSrc(p), '/assets/img/b-full.png');
+  await p.keyboard.press('ArrowRight');
+  assert.equal(await lbSrc(p), '/assets/img/c-large.png');
+  await p.keyboard.press('Escape');
+  assert.equal(await p.evaluate(() => document.activeElement.id), 's1', 'focus returns to the figure that opened it');
+  await p.context().close();
+});
+
+await test('standard: mobile tap opens and swipe moves', async () => {
+  const p = await std(mobile);
+  await p.tap('#s0 img');
+  assert.equal(await lbOpen(p), true);
+  await p.evaluate(() => {
+    const b = document.querySelector('.vs-lightbox');
+    const t = (type, x) => b.dispatchEvent(new TouchEvent(type, { bubbles: true, touches: type === 'touchend' ? [] : [new Touch({ identifier: 1, target: b, clientX: x, clientY: 400 })],
+      changedTouches: [new Touch({ identifier: 1, target: b, clientX: x, clientY: 400 })] }));
+    t('touchstart', 300); t('touchend', 100);
+  });
+  assert.equal(await lbSrc(p), '/assets/img/b-full.png');
+  if (shots) await p.screenshot({ path: `${shots}/standard-mobile.png` });
   assert.deepEqual(p.errors, []);
   await p.context().close();
 });

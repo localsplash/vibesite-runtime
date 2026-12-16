@@ -5,7 +5,8 @@
    - Click tracking: dm_gaq_push_event (Duda's onclick hook) becomes a 'vibesite:track' event and a dataLayer push.
    - Entrance animations: [data-anim-extended] elements fade and slide in as they scroll into view.
    - Photo galleries: "View more" / "View less" for rows Duda hid (.photogallery-hidden-row).
-   - Gallery lightbox: a .dmPhotoGallery tile without a link opens full screen (arrows, swipe, Escape, captions).
+   - Gallery lightbox: [data-vs-gallery] figures (docs/gallery.md) and .dmPhotoGallery tiles without a link open full
+     screen (arrows, swipe, Escape, captions from figcaption).
    - Sticky headers: [data-scrollable-target] gets scroll-responder_set once the page scrolls past its threshold.
    - Carousels: [data-lsw-carousel] (Dudaport's reviews and image sliders): arrows, dots, autoplay, swipe.
    - Radius maps: [data-lsw-map] (Dudaport's map widget): Google Map with a marker and a service-radius circle.
@@ -207,31 +208,79 @@
   }
 
   // ------------------------------------------------------------ gallery lightbox
-  // Duda's runtime opened a gallery tile full screen when it has no link of its own: an <a> without href holding the
-  // full-size image in data-image-url. Tiles with an href (Duda's "has-link") keep navigating. The image shown is the
-  // tile's data-image-url when it is on this site, else the tile's own <img> (older ports kept Duda CDN URLs there).
-  function fullImage(a) {
-    var url = a.getAttribute('data-image-url') || '';
-    var img = a.querySelector('img');
-    var src = img && (img.getAttribute('src') || '');
-    if (url && (/^\/(?!\/)/.test(url) || url.indexOf(location.origin + '/') === 0)) return url;
+  // Two kinds of gallery open full screen, with arrows, swipe, keyboard and captions:
+  // 1. The standard contract (docs/gallery.md), for any site: a [data-vs-gallery] element holding <figure>s, each
+  //    with an <img> and an optional <figcaption> (the description shown in the viewer). Full-size image: the item's
+  //    data-full, else an <a href> to an image file around the <img>, else the largest srcset entry, else src.
+  // 2. Duda's markup, kept by Dudaport ports: a .dmPhotoGallery tile without a link (an <a> without href holding the
+  //    full-size image in data-image-url). Tiles with an href (Duda's "has-link") keep navigating. The image shown is
+  //    the tile's data-image-url when it is on this site, else the tile's own <img> (older ports kept Duda CDN URLs).
+  var DUDA = '.dmPhotoGallery .photoGalleryThumbs a:not([href])';
+  var STD = '[data-vs-gallery]';
+  var IMAGE_URL = /\.(?:jpe?g|png|webp|avif|gif)(?:[?#].*)?$/i;
+  var clean = function (s) { return (s || '').replace(/\s+/g, ' ').trim(); };
+  function onSite(url) { return /^\/(?!\/)/.test(url) || url.indexOf(location.origin + '/') === 0; }
+  function largestSrc(img) {
+    var best = '', bw = 0;
+    (img.getAttribute('srcset') || '').split(',').forEach(function (part) {
+      var m = clean(part).match(/^(\S+)\s+(\d+)w$/);
+      if (m && +m[2] > bw) { bw = +m[2]; best = m[1]; }
+    });
+    return best || img.currentSrc || img.getAttribute('src') || '';
+  }
+  // Standard items: each <figure> holding an image, plus images not in a figure; [data-vs-gallery-skip] opts out.
+  function stdItems(g) {
+    var out = [];
+    each('figure, img', function (el) {
+      if (el.closest('[data-vs-gallery-skip]')) return;
+      if (el.tagName === 'FIGURE') { if (el.querySelector('img')) out.push(el); }
+      else if (!el.closest('figure')) out.push(el);
+    }, g);
+    return out;
+  }
+  function stdLink(item) { // an <a href> to an image file around the image
+    var img = item.tagName === 'IMG' ? item : item.querySelector('img');
+    var a = img && img.closest('a[href]');
+    return a && (item.contains(a) || a.contains(item)) && IMAGE_URL.test(a.getAttribute('href')) ? a : null;
+  }
+  function isStd(el) { return !!(el.closest && el.closest(STD)) && !el.matches(DUDA); }
+  function fullImage(el) {
+    if (isStd(el)) {
+      var img = el.tagName === 'IMG' ? el : el.querySelector('img');
+      var link = stdLink(el);
+      return el.getAttribute('data-full') || (img && img.getAttribute('data-full')) ||
+        (link && link.getAttribute('href')) || (img ? largestSrc(img) : '');
+    }
+    var url = el.getAttribute('data-image-url') || '';
+    var dimg = el.querySelector('img');
+    var src = dimg && (dimg.getAttribute('src') || '');
+    if (url && onSite(url)) return url;
     return src || url;
   }
-  function tileText(a) {
-    var tile = a.closest('.photoGalleryThumbs') || a;
-    var pick = function (sel) { var el = tile.querySelector(sel); return el ? el.textContent.replace(/\s+/g, ' ').trim() : ''; };
-    var img = a.querySelector('img');
-    var alt = img ? (img.getAttribute('alt') || '').trim() : '';
+  function tileText(el) {
+    var img = el.tagName === 'IMG' ? el : el.querySelector('img');
+    var alt = img ? clean(img.getAttribute('alt')) : '';
+    var tile = isStd(el) ? el : (el.closest('.photoGalleryThumbs') || el);
+    var pick = function (sel) { var x = tile.querySelector(sel); return x ? clean(x.textContent) : ''; };
+    if (isStd(el)) {
+      var cap = el.tagName === 'FIGURE' ? el.querySelector('figcaption') : null;
+      var title = clean(el.getAttribute('data-title')) || (cap ? pick('[data-caption-title]') : '');
+      var text = el.getAttribute('data-caption') !== null ? clean(el.getAttribute('data-caption')) :
+        cap ? (title && cap.querySelector('[data-caption-title]') ? pick('[data-caption-text]') : clean(cap.textContent)) : '';
+      return { title: title, text: text === title ? '' : text, alt: alt };
+    }
     return { title: pick('.caption-title'), text: pick('.caption-text'), alt: alt };
   }
   function lightbox() {
-    var sel = '.dmPhotoGallery .photoGalleryThumbs a:not([href])';
-    if (!document.querySelector(sel)) return;
+    if (!document.querySelector(DUDA + ', ' + STD)) return;
     var box, imgEl, capEl, countEl, prevBtn, nextBtn, list = [], cur = 0, opener = null, startX = null;
     // The images a visitor can see in this gallery: not rows still behind "View more", not tiles hidden as missing.
-    function tiles(gallery, clicked) {
-      return Array.prototype.filter.call(gallery.querySelectorAll(sel), function (a) {
-        return a === clicked || (fullImage(a) && a.getClientRects().length > 0);
+    function tiles(clicked) {
+      var std = isStd(clicked);
+      var all = std ? stdItems(clicked.closest(STD)) : clicked.closest('.dmPhotoGallery').querySelectorAll(DUDA);
+      return Array.prototype.filter.call(all, function (a) {
+        var img = a.tagName === 'IMG' ? a : a.querySelector('img');
+        return a === clicked || (fullImage(a) && a.getClientRects().length > 0 && !(img && img.hasAttribute('data-vs-missing')));
       });
     }
     function build() {
@@ -291,7 +340,7 @@
     }
     function open(a) {
       if (!box) build();
-      list = tiles(a.closest('.dmPhotoGallery'), a);
+      list = tiles(a);
       opener = a;
       box.hidden = false;
       document.documentElement.classList.add('vs-lightbox-open');
@@ -305,31 +354,47 @@
       document.documentElement.classList.remove('vs-lightbox-open');
       if (opener && opener.focus) opener.focus();
     }
-    each(sel, function (a) {
+    function mark(a) {
       if (!fullImage(a)) return;
       a.classList.add('vs-lightbox-trigger');
       a.setAttribute('role', 'button');
       a.setAttribute('tabindex', '0');
-      if (!a.getAttribute('aria-label')) a.setAttribute('aria-label', 'View larger image' + (tileText(a).title ? ': ' + tileText(a).title : ''));
-    });
-    // Delegated, so tiles revealed later ("View more") work too. A click on a caption laid over the image counts as a
-    // click on its tile, unless it lands on a link or button of the caption's own.
-    document.addEventListener('click', function (e) {
-      if (!e.target.closest || e.button) return;
-      var a = e.target.closest(sel);
-      if (!a) {
-        var tile = e.target.closest('.dmPhotoGallery .photoGalleryThumbs');
-        if (!tile || e.target.closest('a[href], button, input, select, textarea')) return;
-        a = tile.querySelector(sel);
+      if (!a.getAttribute('aria-label')) {
+        var t = tileText(a), label = t.title || (isStd(a) ? t.alt || t.text : '');
+        a.setAttribute('aria-label', 'View larger image' + (label ? ': ' + label : ''));
       }
+    }
+    each(DUDA, mark);
+    each(STD, function (g) { stdItems(g).forEach(mark); });
+    // The item a click or key press belongs to. Delegated, so tiles revealed later ("View more") work too. A click on a
+    // caption counts as a click on its tile, unless it lands on a link or button of the caption's own.
+    function itemFor(target) {
+      if (!target.closest) return null;
+      var a = target.closest(DUDA);
+      if (a) return a;
+      var g = target.closest(STD);
+      if (g) {
+        var item = stdItems(g).filter(function (x) { return x.contains(target); })[0];
+        if (!item) return null;
+        var ctl = target.closest('a[href], button, input, select, textarea');
+        if (ctl && ctl !== item && item.contains(ctl) && ctl !== stdLink(item)) return null;
+        return item;
+      }
+      var tile = target.closest('.dmPhotoGallery .photoGalleryThumbs');
+      if (!tile || target.closest('a[href], button, input, select, textarea')) return null;
+      return tile.querySelector(DUDA);
+    }
+    document.addEventListener('click', function (e) {
+      if (e.button || e.metaKey || e.ctrlKey || e.shiftKey) return;
+      var a = itemFor(e.target);
       if (!a || !fullImage(a)) return;
       e.preventDefault();
       open(a);
     });
     document.addEventListener('keydown', function (e) {
       if (e.key !== 'Enter' && e.key !== ' ') return;
-      var a = e.target.closest && e.target.closest(sel);
-      if (!a || !fullImage(a)) return;
+      var a = itemFor(e.target);
+      if (!a || (e.target !== a && e.target !== stdLink(a)) || !fullImage(a)) return;
       e.preventDefault();
       open(a);
     });
