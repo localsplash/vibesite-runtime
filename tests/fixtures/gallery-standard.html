@@ -1,0 +1,23 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Gallery</title>
+<link rel="stylesheet" href="/vibesite-runtime/v1/vibesite-runtime.css">
+<style>.gallery{list-style:none;display:grid;grid-template-columns:repeat(3,200px);gap:8px;padding:0}
+.gallery img{width:200px;height:150px;object-fit:cover;display:block}figure{margin:0}</style>
+<script src="/vibesite-runtime/v1/vibesite-runtime.js" defer></script>
+</head><body>
+<ul class="gallery" data-vs-gallery>
+ <li><figure id="s0">
+   <img src="/assets/img/a-800.png" srcset="/assets/img/a-800.png 800w, /assets/img/a-1600.png 1600w, /assets/img/a-1200.png 1200w" sizes="200px" alt="Panel upgrade in a garage">
+   <figcaption>New 200 amp panel with labelled breakers. <a href="/electrical" id="caplink">Electrical services</a></figcaption>
+ </figure></li>
+ <li><figure id="s1" data-full="/assets/img/b-full.png">
+   <img src="/assets/img/b.png" alt="Kitchen">
+   <figcaption><span data-caption-title>Kitchen remodel</span> <span data-caption-text>Island, pendants and under-cabinet lights.</span></figcaption>
+ </figure></li>
+ <li><figure id="s2">
+   <a href="/assets/img/c-large.png" id="s2link"><img src="/assets/img/c.png" alt="Patio fan"></a>
+ </figure></li>
+ <li data-vs-gallery-skip><figure id="skipped"><img src="/assets/img/d.png" alt="Logo"></figure></li>
+</ul>
+<p id="electrical-page"></p>
+</body></html>
