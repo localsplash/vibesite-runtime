@@ -115,6 +115,49 @@ await test('details toggle, anchor id, tracking', async () => {
   assert.equal(ev.length, 1); assert.equal(ev[0].faq_id, 'a');
   await p.context().close();
 });
+await test('chevron on every question, turns when open', async () => {
+  const p = await open({ faqs }, { body: '<style>summary::after, summary::before, *::after { display: none !important; }</style><div data-vs-faq></div>' });
+  assert.equal(await p.locator('.vs-faq__question > .vs-faq__icon svg').count(), 4);
+  const icon = p.locator('#faq-a .vs-faq__icon');
+  const box = await icon.boundingBox();
+  assert.ok(box && box.width >= 20 && box.height >= 20, JSON.stringify(box));
+  assert.equal(await icon.getAttribute('aria-hidden'), 'true');
+  await p.locator('#faq-a summary').click();
+  await p.waitForTimeout(400);
+  assert.equal(await icon.evaluate(e => getComputedStyle(e).transform), 'matrix(-1, 0, 0, -1, 0, 0)');
+  await p.context().close();
+});
+await test('answer slides open and closed quickly', async () => {
+  const p = await open({ faqs: [{ id: 'long', title: 'Long', description: Array(8).fill('<p>Line of answer text.</p>').join('') }] });
+  const d = p.locator('#faq-long');
+  const ans = d.locator('.vs-faq__answer');
+  await d.locator('summary').click();
+  assert.equal(await d.evaluate(e => e.open), true);
+  const mid = await ans.evaluate(e => new Promise(r => setTimeout(() => r(e.getBoundingClientRect().height), 60)));
+  await p.waitForTimeout(300);
+  const full = await ans.evaluate(e => e.getBoundingClientRect().height);
+  assert.ok(mid > 0 && mid < full, `mid ${mid} full ${full}`);
+  await d.locator('summary').click();
+  assert.equal(await d.evaluate(e => e.open), true, 'stays open while sliding up');
+  await p.waitForTimeout(300);
+  assert.equal(await d.evaluate(e => e.open), false);
+  const ev = await p.evaluate(() => (window.dataLayer || []).filter(x => x.event === 'faq_open'));
+  assert.equal(ev.length, 1);
+  assert.deepEqual(p.errors, []);
+  await p.context().close();
+});
+await test('reduced motion: instant toggle', async () => {
+  const ctxOpts = { reducedMotion: 'reduce' };
+  config = { faqs };
+  const ctx = await browser.newContext(ctxOpts);
+  const p = await ctx.newPage();
+  await p.goto(base + '/'); await p.waitForTimeout(500);
+  await p.locator('#faq-a summary').click();
+  assert.equal(await p.locator('#faq-a').evaluate(e => e.open && e.getAnimations({ subtree: true }).length === 0), true);
+  await p.locator('#faq-a summary').click();
+  assert.equal(await p.locator('#faq-a').evaluate(e => e.open), false);
+  await ctx.close();
+});
 await test('FAQPage JSON-LD added once, not duplicated', async () => {
   let p = await open({ faqs });
   const blocks = await p.$$eval('script[type="application/ld+json"]', els => els.map(e => JSON.parse(e.textContent)));
