@@ -79,6 +79,9 @@ To add an FAQ section to a page that has none, add the heading and `<div data-vs
   block. Since 2023 Google shows FAQ rich results only for well-known government and health sites, so treat this as
   machine-readable structure, not as a way to get rich results.
 - Questions are `<h3>` inside `<summary>`: keyboard and screen-reader friendly, and they work without extra script.
+- Every question has a chevron on the right that turns when it opens, and answers slide open and closed in about 180ms,
+  so the content below is visibly pushed down. Both are built in for every site: there is no setting for them, and
+  visitors who ask for reduced motion get an instant toggle.
 
 ## Tracking
 
@@ -87,6 +90,7 @@ Opening a question pushes `faq_open` to `dataLayer` (and dispatches a `vibesite:
 
 ## Styling (for developers)
 
-Markup uses BEM classes (`.vs-faq`, `.vs-faq__item`, `.vs-faq__question`, `.vs-faq__title`, `.vs-faq__answer`).
+Markup uses BEM classes (`.vs-faq`, `.vs-faq__item`, `.vs-faq__question`, `.vs-faq__title`, `.vs-faq__icon` (the
+chevron), `.vs-faq__answer`).
 `--vs-faq-accent` (the arrow and links) and `--vs-faq-font` come from `brand` in `data/site.json`. Sites may restyle the
 classes in their own CSS.

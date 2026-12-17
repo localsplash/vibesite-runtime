@@ -8,6 +8,8 @@
    A page with neither is left alone. If no enabled item matches the page, the existing content stays as it is.
    Items: enabled !== false, pages match, sorted by rank (stable). Answers are HTML, sanitized to a safe subset.
    Each rendered list gets a FAQPage JSON-LD block, unless the page already has one.
+   Each question carries a chevron (a real element, so legacy page CSS aimed at ::after cannot hide it) that turns when
+   the item opens, and the answer slides open and closed in about 180ms (instant with prefers-reduced-motion).
    Events (window.vibesite.track): faq_open, with faq_id and faq_title. */
 (function () {
   'use strict';
@@ -137,11 +139,13 @@
       h.className = 'vs-faq__title';
       h.textContent = item.title;
       sum.appendChild(h);
+      sum.appendChild(chevron());
       var body = document.createElement('div');
       body.className = 'vs-faq__answer';
       body.appendChild(answer(item.description));
       d.appendChild(sum);
       d.appendChild(body);
+      sum.addEventListener('click', function (e) { slide(e, d, body); });
       d.addEventListener('toggle', function () {
         if (d.open) V.track('faq_open', { faq_id: id, faq_title: item.title });
       });
@@ -149,6 +153,60 @@
     });
     return root;
   }
+  var SVGNS = 'http://www.w3.org/2000/svg';
+  function chevron() {
+    var span = document.createElement('span');
+    span.className = 'vs-faq__icon';
+    span.setAttribute('aria-hidden', 'true');
+    var svg = document.createElementNS(SVGNS, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('width', '20');
+    svg.setAttribute('height', '20');
+    svg.setAttribute('focusable', 'false');
+    var path = document.createElementNS(SVGNS, 'path');
+    path.setAttribute('d', 'M6 9l6 6 6-6');
+    path.setAttribute('fill', 'none');
+    path.setAttribute('stroke', 'currentColor');
+    path.setAttribute('stroke-width', '2.5');
+    path.setAttribute('stroke-linecap', 'round');
+    path.setAttribute('stroke-linejoin', 'round');
+    svg.appendChild(path);
+    span.appendChild(svg);
+    return span;
+  }
+
+  // ------------------------------------------------------------ open/close: a quick height slide
+  var DURATION = 180;
+  function reducedMotion() {
+    return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+  function slide(e, d, body) {
+    if (typeof body.animate !== 'function' || reducedMotion()) return;   // native, instant toggle
+    e.preventDefault();
+    var running = d._vsAnim;
+    var from = body.getBoundingClientRect().height;
+    if (running) running.cancel();
+    var opening = !d.open || d.classList.contains('vs-faq__item--closing');
+    if (opening) {
+      d.classList.remove('vs-faq__item--closing');
+      d.open = true;
+      if (!running) from = 0;
+    } else {
+      d.classList.add('vs-faq__item--closing');   // turns the chevron back now, while the answer slides up
+    }
+    var to = opening ? body.scrollHeight : 0;
+    body.style.overflow = 'hidden';
+    var anim = body.animate([{ height: from + 'px' }, { height: to + 'px' }],
+                            { duration: DURATION, easing: 'cubic-bezier(.2, 0, 0, 1)' });
+    d._vsAnim = anim;
+    anim.onfinish = function () {
+      if (d._vsAnim !== anim) return;
+      d._vsAnim = null;
+      body.style.overflow = '';
+      if (!opening) { d.open = false; d.classList.remove('vs-faq__item--closing'); }
+    };
+  }
+
   function jsonLd(items) {
     var s = document.createElement('script');
     s.type = 'application/ld+json';
