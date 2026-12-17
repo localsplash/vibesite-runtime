@@ -16,6 +16,7 @@ module, so a fix here reaches every site at once.
 | Carousels (reviews, image sliders) | `[data-lsw-carousel]` |
 | Radius maps | `[data-lsw-map]` |
 | Calls to action: popups, bars, edge tabs ([docs/cta.md](docs/cta.md)), loaded only when the page has CTAs | `<script type="application/json" id="vibesite-config">` with `ctas` |
+| Frequently asked questions ([docs/faq.md](docs/faq.md)), loaded only when the config has FAQ items | `<script type="application/json" id="vibesite-config">` with `faqs`; placed in `[data-vs-faq]` or a migrated Duda accordion |
 
 Images that fail fire a `vibesite:image-missing` event with the src and page, for future reporting.
 
@@ -58,6 +59,7 @@ The two JSON files every VibeSite repository carries are specified here, as JSON
 |---|---|---|
 | `data/site.json`, business facts owned by Deploy's Site registry | [`src/site.schema.json`](src/site.schema.json) | [`docs/site-json.md`](docs/site-json.md) |
 | `config/cta.json`, calls to action | [`src/cta.schema.json`](src/cta.schema.json) | [`docs/cta.md`](docs/cta.md) |
+| `config/faq.json`, frequently asked questions | [`src/faq.schema.json`](src/faq.schema.json) | [`docs/faq.md`](docs/faq.md) |
 
 Deploy copies both schemas into every site repository as `build/*.schema.json`, and the site build validates against
 them (`app/sitekit/` in localsplash/deploy keeps the copies). A schema change here needs the same change there, and a

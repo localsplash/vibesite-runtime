@@ -1,0 +1,24 @@
+/* vibesite-runtime v1 FAQ plugin styles. Scoped under .vs-faq; --vs-faq-accent comes from the site's brand.
+   Doubled class selectors keep the legacy page CSS of migrated sites from winning. */
+.vs-faq.vs-faq, .vs-faq.vs-faq * { box-sizing: border-box; }
+.vs-faq.vs-faq { font-family: var(--vs-faq-font, inherit); text-align: left; max-width: 900px; margin: 0 auto; }
+.vs-faq.vs-faq .vs-faq__item { border-bottom: 1px solid rgba(0, 0, 0, .15); margin: 0; padding: 0; background: transparent; }
+.vs-faq.vs-faq .vs-faq__item:first-child { border-top: 1px solid rgba(0, 0, 0, .15); }
+.vs-faq.vs-faq .vs-faq__question {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; cursor: pointer;
+  padding: 16px 4px; list-style: none; color: inherit;
+}
+.vs-faq.vs-faq .vs-faq__question::-webkit-details-marker { display: none; }
+.vs-faq.vs-faq .vs-faq__question::after {
+  content: ""; flex: none; width: 10px; height: 10px; margin-right: 6px;
+  border-right: 2px solid var(--vs-faq-accent, currentColor); border-bottom: 2px solid var(--vs-faq-accent, currentColor);
+  transform: rotate(45deg); transition: transform .2s ease;
+}
+.vs-faq.vs-faq .vs-faq__item[open] > .vs-faq__question::after { transform: rotate(-135deg); }
+.vs-faq.vs-faq .vs-faq__question:focus-visible { outline: 2px solid var(--vs-faq-accent, currentColor); outline-offset: 2px; }
+.vs-faq.vs-faq .vs-faq__title { margin: 0; padding: 0; font: inherit; font-size: 18px; font-weight: 600; line-height: 1.35; color: inherit; text-transform: none; letter-spacing: normal; }
+.vs-faq.vs-faq .vs-faq__answer { padding: 0 4px 16px; line-height: 1.55; }
+.vs-faq.vs-faq .vs-faq__answer > :first-child { margin-top: 0; }
+.vs-faq.vs-faq .vs-faq__answer > :last-child { margin-bottom: 0; }
+.vs-faq.vs-faq .vs-faq__answer a { color: var(--vs-faq-accent, inherit); text-decoration: underline; }
+@media (prefers-reduced-motion: reduce) { .vs-faq.vs-faq .vs-faq__question::after { transition: none; } }

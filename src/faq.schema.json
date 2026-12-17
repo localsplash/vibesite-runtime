@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vibesite-runtime/v1/faq.schema.json",
+  "title": "VibeSite frequently asked questions (config/faq.json)",
+  "description": "Frequently asked questions for one VibeSite. The site build embeds this file in every page and the shared vibesite-runtime shows, on each page, the items meant for that page, inside the page's FAQ section. Read docs/faq.md in Local-Splash-Websites/.github for how to write and place FAQs.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "faqs"],
+  "properties": {
+    "$schema": { "type": "string", "description": "Path of this schema, for editors: ../build/faq.schema.json in a site repository." },
+    "version": { "const": 1, "description": "Config format version. Always 1." },
+    "faqs": {
+      "type": "array",
+      "maxItems": 300,
+      "description": "The FAQ items for the whole site. Each page shows the enabled items whose pages match it, sorted by rank (lowest first; items with the same rank keep their order in this list). An empty list changes nothing.",
+      "items": { "$ref": "#/$defs/faq" }
+    }
+  },
+  "$defs": {
+    "glob": {
+      "type": "string",
+      "pattern": "^(\\*|/[A-Za-z0-9_\\-./*]*)$",
+      "description": "A page path without .html. * matches any characters: \"*\" is every page, \"/\" is only the home page, \"/services/*\" is every page under /services/.",
+      "examples": ["*", "/", "/contact", "/services/*"]
+    },
+    "pages": {
+      "description": "Where the item appears. Either a list of page paths, or an object with include and exclude lists, as in config/cta.json. Left out, the item appears on every page that has an FAQ section.",
+      "oneOf": [
+        { "type": "array", "items": { "$ref": "#/$defs/glob" }, "description": "Page paths the item appears on." },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "include": { "type": "array", "items": { "$ref": "#/$defs/glob" }, "description": "Pages the item appears on. Default: every page." },
+            "exclude": { "type": "array", "items": { "$ref": "#/$defs/glob" }, "description": "Pages the item never appears on, even if include matches." }
+          }
+        }
+      ]
+    },
+    "faq": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["title", "description"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+          "description": "Optional stable id: lower case letters, digits and dashes. It becomes the anchor (#faq-<id>), so /faq#faq-cost links to this question, and it is sent with the faq_open tracking event. Unique within the file."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300,
+          "description": "The question, as plain text. Write it the way a customer would ask it."
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 5000,
+          "description": "The answer. Plain text, or HTML for formatting and links: p, br, strong, b, em, i, u, ul, ol, li, a (href), h4, h5, blockquote. Anything else is removed when the answer is shown. Answer the question in the first sentence."
+        },
+        "pages": { "$ref": "#/$defs/pages" },
+        "enabled": { "type": "boolean", "default": true, "description": "false keeps the item in the file but never shows it." },
+        "rank": {
+          "type": "number",
+          "description": "Sort order on the page, lowest first. Ranks don't need to be unique or consecutive: use 10, 20, 30 so an item can be placed between two others later. Default: 0."
+        },
+        "group": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]{0,47}$",
+          "description": "Optional group, for pages with more than one FAQ section. The item goes only into a section marked data-vs-faq=\"<group>\". Items without a group go into any section."
+        }
+      }
+    }
+  },
+  "examples": [
+    {
+      "version": 1,
+      "faqs": [
+        { "id": "cost", "title": "How much does junk removal cost in Sacramento, CA?",
+          "description": "<p>Prices vary based on the amount and type of junk, but most jobs fall between $100 and $600.</p>",
+          "pages": ["/"], "rank": 10 },
+        { "id": "licensed-insured", "title": "Are you licensed and insured?",
+          "description": "Yes, we are fully licensed and insured.", "rank": 40 },
+        { "id": "quote", "title": "How do I get a quote?",
+          "description": "<p>Call <a href=\"tel:+19165550100\">(916) 555-0100</a> or use our <a href=\"/contact\">contact form</a>.</p>",
+          "pages": { "exclude": ["/contact"] }, "rank": 90 }
+      ]
+    }
+  ]
+}
