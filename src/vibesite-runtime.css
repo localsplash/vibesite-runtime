@@ -58,8 +58,9 @@
 body.layout-drawer_open #hamburger-drawer.layout-drawer { transform: none !important; visibility: visible !important; }
 body.layout-drawer_open .layout-drawer-overlay { display: block !important; opacity: 1 !important; visibility: visible !important;
   position: fixed; inset: 0; z-index: 12; }
-/* Gallery lightbox: a .dmPhotoGallery tile without a link opens full screen. */
-.dmPhotoGallery .vs-lightbox-trigger { cursor: zoom-in; }
+/* Gallery lightbox: [data-vs-gallery] figures and unlinked .dmPhotoGallery tiles open full screen (docs/gallery.md). */
+.vs-lightbox-trigger { cursor: zoom-in; }
+[data-vs-gallery] .vs-lightbox-trigger:focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }
 html.vs-lightbox-open, html.vs-lightbox-open body { overflow: hidden; }
 .vs-lightbox { position: fixed; inset: 0; z-index: 2147483000; display: flex; align-items: center; justify-content: center;
   background: rgba(0, 0, 0, .92); }
