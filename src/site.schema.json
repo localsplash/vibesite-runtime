@@ -2,17 +2,31 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://vibesite-runtime/v1/site.schema.json",
   "title": "VibeSite business facts (data/site.json)",
-  "description": "The business facts of one VibeSite: name, phone, address, hours, links and brand. Deploy's Site registry owns this file and commits it to the site repository; it is filled from the client's RelevantYellow profile. Pages use it through placeholders ({{ business.name }}, {{ business.telephone | tel_uri }}), never by copying values. Field names follow schema.org LocalBusiness. Read docs/site-json.md in Local-Splash-Websites/.github.",
+  "description": "The business facts of one VibeSite: name, phone, address, hours, links and brand. Deploy's Site registry owns this file and commits it to the site repository; it is filled from the client's RelevantYellow profile. Pages use it through placeholders ({{ business.name }}, {{ business.telephone | tel_uri }}), never by copying values. Field names follow schema.org LocalBusiness. Version 1 holds only site, business, brand and custom. Version 2 is the RelevantYellow content library export (ExportJSON of dud_usp_ContentLibraryExport_OUT) stored as it comes: the same four blocks plus profile, contact, hours, serviceAreas, media and the rest. Read docs/site-json.md in Local-Splash-Websites/.github.",
   "type": "object",
-  "additionalProperties": false,
-  "required": ["schemaVersion", "site", "business"],
+  "required": [
+    "schemaVersion",
+    "site",
+    "business"
+  ],
   "properties": {
-    "$schema": { "type": "string", "description": "Path of this schema, for editors: ../build/site.schema.json in a site repository." },
-    "schemaVersion": { "const": 1, "description": "Format version. Always 1." },
+    "$schema": {
+      "type": "string",
+      "description": "Path of this schema, for editors: ../build/site.schema.json in a site repository."
+    },
+    "schemaVersion": {
+      "enum": [
+        1,
+        2
+      ],
+      "description": "Format version. 1: site, business, brand and custom only. 2: the RelevantYellow content library export as it comes (the version 1 blocks plus profile, contact, hours, serviceAreas, media, ...)."
+    },
     "site": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["username"],
+      "required": [
+        "username"
+      ],
       "description": "Which site this is. Deploy writes this block; don't edit it.",
       "properties": {
         "username": {
@@ -21,7 +35,10 @@
           "description": "The site's Deploy username (its registry key and <username>.site.localsplash.ai)."
         },
         "profileId": {
-          "type": ["integer", "null"],
+          "type": [
+            "integer",
+            "null"
+          ],
           "description": "The client's RelevantYellow profile id, the source of the business facts."
         }
       }
@@ -31,35 +48,82 @@
       "additionalProperties": false,
       "description": "schema.org LocalBusiness facts. Leave a field out rather than leaving it empty.",
       "properties": {
-        "name": { "type": "string", "minLength": 1, "maxLength": 200, "description": "Business name as customers know it." },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Business name as customers know it."
+        },
         "telephone": {
           "type": "string",
           "pattern": "^\\+[1-9]\\d{6,14}$",
           "description": "Main phone in E.164, for example +13192498014. Format it in pages with the phone_* filters; link it with tel_uri.",
-          "examples": ["+13192498014"]
+          "examples": [
+            "+13192498014"
+          ]
         },
-        "email": { "type": "string", "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$", "description": "Public contact email." },
-        "url": { "type": "string", "pattern": "^https://[^\\s/]+/$", "description": "The site's public address, with a trailing slash.", "examples": ["https://www.example.com/"] },
+        "email": {
+          "type": "string",
+          "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+          "description": "Public contact email."
+        },
+        "url": {
+          "type": "string",
+          "pattern": "^https://[^\\s/]+/$",
+          "description": "The site's public address, with a trailing slash.",
+          "examples": [
+            "https://www.example.com/"
+          ]
+        },
         "address": {
           "type": "object",
           "additionalProperties": false,
           "minProperties": 1,
           "description": "schema.org PostalAddress.",
           "properties": {
-            "streetAddress": { "type": "string", "minLength": 1 },
-            "addressLocality": { "type": "string", "minLength": 1, "description": "City." },
-            "addressRegion": { "type": "string", "minLength": 1, "description": "State. A two-letter USPS code in the US, for example TX." },
-            "postalCode": { "type": "string", "minLength": 1 },
-            "addressCountry": { "type": "string", "pattern": "^[A-Z]{2}$", "description": "ISO 3166-1 alpha-2, for example US." }
+            "streetAddress": {
+              "type": "string",
+              "minLength": 1
+            },
+            "addressLocality": {
+              "type": "string",
+              "minLength": 1,
+              "description": "City."
+            },
+            "addressRegion": {
+              "type": "string",
+              "minLength": 1,
+              "description": "State. A two-letter USPS code in the US, for example TX."
+            },
+            "postalCode": {
+              "type": "string",
+              "minLength": 1
+            },
+            "addressCountry": {
+              "type": "string",
+              "pattern": "^[A-Z]{2}$",
+              "description": "ISO 3166-1 alpha-2, for example US."
+            }
           }
         },
         "geo": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["latitude", "longitude"],
+          "required": [
+            "latitude",
+            "longitude"
+          ],
           "properties": {
-            "latitude": { "type": "number", "minimum": -90, "maximum": 90 },
-            "longitude": { "type": "number", "minimum": -180, "maximum": 180 }
+            "latitude": {
+              "type": "number",
+              "minimum": -90,
+              "maximum": 90
+            },
+            "longitude": {
+              "type": "number",
+              "minimum": -180,
+              "maximum": 180
+            }
           }
         },
         "openingHoursSpecification": {
@@ -68,23 +132,52 @@
           "items": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["dayOfWeek", "opens", "closes"],
+            "required": [
+              "dayOfWeek",
+              "opens",
+              "closes"
+            ],
             "properties": {
               "dayOfWeek": {
                 "type": "array",
                 "minItems": 1,
-                "items": { "enum": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"] }
+                "items": {
+                  "enum": [
+                    "Monday",
+                    "Tuesday",
+                    "Wednesday",
+                    "Thursday",
+                    "Friday",
+                    "Saturday",
+                    "Sunday"
+                  ]
+                }
               },
-              "opens": { "type": "string", "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$|^24:00$", "description": "24-hour HH:MM." },
-              "closes": { "type": "string", "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$|^24:00$", "description": "24-hour HH:MM." }
+              "opens": {
+                "type": "string",
+                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$|^24:00$",
+                "description": "24-hour HH:MM."
+              },
+              "closes": {
+                "type": "string",
+                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$|^24:00$",
+                "description": "24-hour HH:MM."
+              }
             }
           }
         },
-        "logo": { "type": "string", "pattern": "^(/|https://)", "description": "Logo: a site path (/assets/...) or an https URL." },
+        "logo": {
+          "type": "string",
+          "pattern": "^(/|https://)",
+          "description": "Logo: a site path (/assets/...) or an https URL."
+        },
         "sameAs": {
           "type": "array",
           "description": "Profile URLs (Facebook, Yelp, Google Business, ...).",
-          "items": { "type": "string", "pattern": "^https://" }
+          "items": {
+            "type": "string",
+            "pattern": "^https://"
+          }
         }
       }
     },
@@ -93,18 +186,189 @@
       "additionalProperties": false,
       "description": "The site's look, used by runtime plugins (calls to action) so they match the site.",
       "properties": {
-        "accent": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "description": "Main button colour." },
-        "accent_text": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "description": "Text colour on the main button." },
-        "radius": { "type": "integer", "minimum": 0, "maximum": 40, "description": "Button corner radius in px." },
-        "font": { "type": "string", "minLength": 1, "maxLength": 200, "pattern": "^[^;{}<>]+$", "description": "Body CSS font-family list." },
-        "heading_font": { "type": "string", "minLength": 1, "maxLength": 200, "pattern": "^[^;{}<>]+$", "description": "Heading CSS font-family list." }
+        "accent": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "description": "Main button colour."
+        },
+        "accent_text": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "description": "Text colour on the main button."
+        },
+        "radius": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 40,
+          "description": "Button corner radius in px."
+        },
+        "font": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "^[^;{}<>]+$",
+          "description": "Body CSS font-family list."
+        },
+        "heading_font": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "^[^;{}<>]+$",
+          "description": "Heading CSS font-family list."
+        }
       }
     },
     "custom": {
       "type": "object",
       "description": "Anything else the pages need, named in lowerCamelCase: reviewUrl, googlePlaceId, serviceRadiusMiles, ...",
-      "propertyNames": { "pattern": "^[a-z][A-Za-z0-9]{0,63}$" },
-      "additionalProperties": { "not": { "enum": ["", null, [], {}] } }
+      "propertyNames": {
+        "pattern": "^[a-z][A-Za-z0-9]{0,63}$"
+      },
+      "additionalProperties": {
+        "not": {
+          "enum": [
+            "",
+            null,
+            [],
+            {}
+          ]
+        }
+      }
+    },
+    "profile": {
+      "type": "object",
+      "description": "Version 2: the profile's texts from RelevantYellow (title, description, services, tagline, ...). Empty values are allowed.",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "services": {
+          "type": "string"
+        },
+        "tagline": {
+          "type": "string"
+        },
+        "establishedDate": {
+          "type": "string"
+        },
+        "paymentMethods": {
+          "type": "string"
+        },
+        "logoUrl": {
+          "type": "string"
+        }
+      }
+    },
+    "contact": {
+      "type": "object",
+      "description": "Version 2: every phone and email on the profile. business.telephone and business.email stay the main ones that pages use.",
+      "properties": {
+        "phones": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "telephone": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "emails": {
+          "type": "array",
+          "items": {
+            "type": [
+              "object",
+              "string"
+            ]
+          }
+        }
+      }
+    },
+    "hours": {
+      "type": "array",
+      "description": "Version 2: the profile's hours as exported. Pages use business.openingHoursSpecification.",
+      "items": {
+        "type": "object"
+      }
+    },
+    "serviceAreas": {
+      "type": "array",
+      "description": "Version 2: the areas the business serves, with Google place ids. Repeats are allowed.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "placeId": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "serviceAreaText": {
+      "type": "string",
+      "description": "Version 2: the service areas as one line of text."
+    },
+    "media": {
+      "type": "array",
+      "description": "Version 2: the profile's images and videos (mediaTypeId, sortOrder, url).",
+      "items": {
+        "type": "object",
+        "properties": {
+          "mediaTypeId": {
+            "type": "integer"
+          },
+          "sortOrder": {
+            "type": "integer"
+          },
+          "url": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "featuredServices": {
+      "type": "array",
+      "description": "Version 2: the featured services selected for the site."
+    },
+    "collections": {
+      "type": "array",
+      "description": "Version 2: the content library collections (gallery, reviews, ...)."
     }
-  }
+  },
+  "$comment": "schemaVersion 1 allows only the version 1 keys; schemaVersion 2 also allows the export's own blocks and any other export key, so a new export field never breaks a site build.",
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "schemaVersion": {
+            "const": 1
+          }
+        },
+        "required": [
+          "schemaVersion"
+        ]
+      },
+      "then": {
+        "propertyNames": {
+          "enum": [
+            "$schema",
+            "schemaVersion",
+            "site",
+            "business",
+            "brand",
+            "custom"
+          ]
+        }
+      }
+    }
+  ]
 }

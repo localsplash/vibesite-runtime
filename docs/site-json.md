@@ -16,7 +16,32 @@ This page is written for people and for AI agents working on a site repository. 
   to be changed in Deploy.
 - `site` (username, profileId) is written by Deploy only.
 
+## Versions
+
+| `schemaVersion` | What the file is | Written by |
+|---|---|---|
+| `2` | The client's RelevantYellow content library export (the `@ExportJSON` of `dud_usp_ContentLibraryExport_OUT`), stored as it comes. It has the version 1 blocks (`site`, `business`, `custom`, ...) plus the export's own: `profile`, `contact`, `hours`, `serviceAreas`, `serviceAreaText`, `media`, `featuredServices`, `collections`. | Deploy, whenever the site has a RelevantYellow profile id |
+| `1` | Only `site`, `business`, `brand` and `custom`. | Deploy, for a site with no profile id (the Static starter), and older sites |
+
+Pages read the same keys in both versions (`business.*`, `custom.*`), so a page works with either. In version 2 the
+extra blocks may hold empty values or repeats, and a key the export adds later is accepted, so a change to the export
+never breaks a site build. Version 1 rejects any top-level key it doesn't know.
+
+The version 2 blocks, for pages that want them:
+
+| Key | What it holds |
+|---|---|
+| `profile` | Texts from the profile: `title`, `description`, `services`, `tagline`, `establishedDate`, `paymentMethods`, `logoUrl`. |
+| `contact` | Every phone (`phones[].label`, `phones[].telephone`) and email. `business.telephone` stays the main phone. |
+| `hours` | The profile's hours as exported. Pages use `business.openingHoursSpecification`. |
+| `serviceAreas`, `serviceAreaText` | The areas served (`name`, Google `placeId`), and the same as one line of text. |
+| `media` | Images and videos: `mediaTypeId`, `sortOrder`, `url`. Copy an image into `src/assets/` before using it; don't hotlink. |
+| `featuredServices`, `collections` | The featured services and content library collections. |
+
 ## The file
+
+A version 1 file (a version 2 file has the same blocks, `"schemaVersion": 2`, and the blocks above):
+
 
 ```json
 {
