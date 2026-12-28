@@ -43,144 +43,6 @@
         }
       }
     },
-    "business": {
-      "type": "object",
-      "additionalProperties": false,
-      "description": "schema.org LocalBusiness facts. Leave a field out rather than leaving it empty.",
-      "properties": {
-        "name": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 200,
-          "description": "Business name as customers know it."
-        },
-        "telephone": {
-          "type": "string",
-          "pattern": "^\\+[1-9]\\d{6,14}$",
-          "description": "Main phone in E.164, for example +13192498014. Format it in pages with the phone_* filters; link it with tel_uri.",
-          "examples": [
-            "+13192498014"
-          ]
-        },
-        "email": {
-          "type": "string",
-          "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
-          "description": "Public contact email."
-        },
-        "url": {
-          "type": "string",
-          "pattern": "^https://[^\\s/]+/$",
-          "description": "The site's public address, with a trailing slash.",
-          "examples": [
-            "https://www.example.com/"
-          ]
-        },
-        "address": {
-          "type": "object",
-          "additionalProperties": false,
-          "minProperties": 1,
-          "description": "schema.org PostalAddress.",
-          "properties": {
-            "streetAddress": {
-              "type": "string",
-              "minLength": 1
-            },
-            "addressLocality": {
-              "type": "string",
-              "minLength": 1,
-              "description": "City."
-            },
-            "addressRegion": {
-              "type": "string",
-              "minLength": 1,
-              "description": "State. A two-letter USPS code in the US, for example TX."
-            },
-            "postalCode": {
-              "type": "string",
-              "minLength": 1
-            },
-            "addressCountry": {
-              "type": "string",
-              "pattern": "^[A-Z]{2}$",
-              "description": "ISO 3166-1 alpha-2, for example US."
-            }
-          }
-        },
-        "geo": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "latitude",
-            "longitude"
-          ],
-          "properties": {
-            "latitude": {
-              "type": "number",
-              "minimum": -90,
-              "maximum": 90
-            },
-            "longitude": {
-              "type": "number",
-              "minimum": -180,
-              "maximum": 180
-            }
-          }
-        },
-        "openingHoursSpecification": {
-          "type": "array",
-          "description": "Opening hours, one entry per group of days with the same hours. A day that isn't listed is closed. 00:00 to 23:59 means open all day.",
-          "items": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-              "dayOfWeek",
-              "opens",
-              "closes"
-            ],
-            "properties": {
-              "dayOfWeek": {
-                "type": "array",
-                "minItems": 1,
-                "items": {
-                  "enum": [
-                    "Monday",
-                    "Tuesday",
-                    "Wednesday",
-                    "Thursday",
-                    "Friday",
-                    "Saturday",
-                    "Sunday"
-                  ]
-                }
-              },
-              "opens": {
-                "type": "string",
-                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$|^24:00$",
-                "description": "24-hour HH:MM."
-              },
-              "closes": {
-                "type": "string",
-                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$|^24:00$",
-                "description": "24-hour HH:MM."
-              }
-            }
-          }
-        },
-        "logo": {
-          "type": "string",
-          "pattern": "^(/|https://)",
-          "description": "Logo: a site path (/assets/...) or an https URL."
-        },
-        "sameAs": {
-          "type": "array",
-          "description": "Profile URLs (Facebook, Yelp, Google Business, ...).",
-          "items": {
-            "type": "string",
-            "pattern": "^https://"
-          }
-        }
-      }
-    },
     "brand": {
       "type": "object",
       "additionalProperties": false,
@@ -342,6 +204,10 @@
     "collections": {
       "type": "array",
       "description": "Version 2: the content library collections (gallery, reviews, ...)."
+    },
+    "business": {
+      "type": "object",
+      "description": "schema.org LocalBusiness facts. Version 1: $defs/businessV1 (strict formats). Version 2: $defs/businessV2 (the export's formats)."
     }
   },
   "$comment": "schemaVersion 1 allows only the version 1 keys; schemaVersion 2 also allows the export's own blocks and any other export key, so a new export field never breaks a site build.",
@@ -367,8 +233,272 @@
             "brand",
             "custom"
           ]
+        },
+        "properties": {
+          "business": {
+            "$ref": "#/$defs/businessV1"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "schemaVersion": {
+            "const": 2
+          }
+        },
+        "required": [
+          "schemaVersion"
+        ]
+      },
+      "then": {
+        "properties": {
+          "business": {
+            "$ref": "#/$defs/businessV2"
+          }
         }
       }
     }
-  ]
+  ],
+  "$defs": {
+    "businessV1": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "schema.org LocalBusiness facts. Leave a field out rather than leaving it empty.",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Business name as customers know it."
+        },
+        "telephone": {
+          "type": "string",
+          "pattern": "^\\+[1-9]\\d{6,14}$",
+          "description": "Main phone in E.164, for example +13192498014. Format it in pages with the phone_* filters; link it with tel_uri.",
+          "examples": [
+            "+13192498014"
+          ]
+        },
+        "email": {
+          "type": "string",
+          "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+          "description": "Public contact email."
+        },
+        "url": {
+          "type": "string",
+          "pattern": "^https://[^\\s/]+/$",
+          "description": "The site's public address, with a trailing slash.",
+          "examples": [
+            "https://www.example.com/"
+          ]
+        },
+        "address": {
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "description": "schema.org PostalAddress.",
+          "properties": {
+            "streetAddress": {
+              "type": "string",
+              "minLength": 1
+            },
+            "addressLocality": {
+              "type": "string",
+              "minLength": 1,
+              "description": "City."
+            },
+            "addressRegion": {
+              "type": "string",
+              "minLength": 1,
+              "description": "State. A two-letter USPS code in the US, for example TX."
+            },
+            "postalCode": {
+              "type": "string",
+              "minLength": 1
+            },
+            "addressCountry": {
+              "type": "string",
+              "pattern": "^[A-Z]{2}$",
+              "description": "ISO 3166-1 alpha-2, for example US."
+            }
+          }
+        },
+        "geo": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "latitude",
+            "longitude"
+          ],
+          "properties": {
+            "latitude": {
+              "type": "number",
+              "minimum": -90,
+              "maximum": 90
+            },
+            "longitude": {
+              "type": "number",
+              "minimum": -180,
+              "maximum": 180
+            }
+          }
+        },
+        "openingHoursSpecification": {
+          "type": "array",
+          "description": "Opening hours, one entry per group of days with the same hours. A day that isn't listed is closed. 00:00 to 23:59 means open all day.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "dayOfWeek",
+              "opens",
+              "closes"
+            ],
+            "properties": {
+              "dayOfWeek": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "enum": [
+                    "Monday",
+                    "Tuesday",
+                    "Wednesday",
+                    "Thursday",
+                    "Friday",
+                    "Saturday",
+                    "Sunday"
+                  ]
+                }
+              },
+              "opens": {
+                "type": "string",
+                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$|^24:00$",
+                "description": "24-hour HH:MM."
+              },
+              "closes": {
+                "type": "string",
+                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$|^24:00$",
+                "description": "24-hour HH:MM."
+              }
+            }
+          }
+        },
+        "logo": {
+          "type": "string",
+          "pattern": "^(/|https://)",
+          "description": "Logo: a site path (/assets/...) or an https URL."
+        },
+        "sameAs": {
+          "type": "array",
+          "description": "Profile URLs (Facebook, Yelp, Google Business, ...).",
+          "items": {
+            "type": "string",
+            "pattern": "^https://"
+          }
+        }
+      }
+    },
+    "businessV2": {
+      "type": "object",
+      "description": "Version 2 business block, as the RelevantYellow export writes it. Same names as version 1, with the formats the export can hold: links may be http or https, a phone outside the US and Canada stays as stored, and the export may add fields.",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255
+        },
+        "telephone": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Main phone. E.164 (+13192498014) for US and Canadian numbers; others as stored."
+        },
+        "email": {
+          "type": "string",
+          "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
+        },
+        "url": {
+          "type": "string",
+          "pattern": "^https?://[^\\s]+$",
+          "description": "The business website."
+        },
+        "address": {
+          "type": "object",
+          "description": "schema.org PostalAddress.",
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "geo": {
+          "type": "object",
+          "properties": {
+            "latitude": {
+              "type": "number",
+              "minimum": -90,
+              "maximum": 90
+            },
+            "longitude": {
+              "type": "number",
+              "minimum": -180,
+              "maximum": 180
+            }
+          }
+        },
+        "openingHoursSpecification": {
+          "type": "array",
+          "description": "Opening hours, one entry per group of days with the same hours. A day that isn't listed is closed. 00:00 to 23:59 means open all day.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "dayOfWeek",
+              "opens",
+              "closes"
+            ],
+            "properties": {
+              "dayOfWeek": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "enum": [
+                    "Monday",
+                    "Tuesday",
+                    "Wednesday",
+                    "Thursday",
+                    "Friday",
+                    "Saturday",
+                    "Sunday"
+                  ]
+                }
+              },
+              "opens": {
+                "type": "string",
+                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$|^24:00$",
+                "description": "24-hour HH:MM."
+              },
+              "closes": {
+                "type": "string",
+                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$|^24:00$",
+                "description": "24-hour HH:MM."
+              }
+            }
+          }
+        },
+        "logo": {
+          "type": "string",
+          "pattern": "^(/|https?://)"
+        },
+        "sameAs": {
+          "type": "array",
+          "description": "Profile URLs (http or https).",
+          "items": {
+            "type": "string",
+            "pattern": "^https?://[^\\s]+$"
+          }
+        }
+      }
+    }
+  }
 }

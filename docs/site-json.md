@@ -27,6 +27,10 @@ Pages read the same keys in both versions (`business.*`, `custom.*`), so a page 
 extra blocks may hold empty values or repeats, and a key the export adds later is accepted, so a change to the export
 never breaks a site build. Version 1 rejects any top-level key it doesn't know.
 
+`business` keeps the same names in version 2, but takes values in the formats the export writes them: links
+(`url`, `sameAs`, `logo`) may be `http://` or `https://` (nothing else), a phone outside the US and Canada stays as
+stored, `address` values are any non-empty text, and the export may add fields. Version 1 keeps its strict formats.
+
 The version 2 blocks, for pages that want them:
 
 | Key | What it holds |
